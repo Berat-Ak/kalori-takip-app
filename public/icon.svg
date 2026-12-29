@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" rx="220" fill="#121212"/>
+  <!-- Outer subtle track -->
+  <circle cx="512" cy="512" r="356" fill="none" stroke="#242424" stroke-width="26"/>
+  <!-- Open vibrant orange calorie progress arc -->
+  <circle cx="512" cy="512" r="356" fill="none" stroke="#FF5722" stroke-width="26" stroke-linecap="round"
+    stroke-dasharray="1780 500" transform="rotate(-118 512 512)"/>
+  <!-- Sharp geometric athletic 'M' monogram in neon green -->
+  <path d="M292 694V346c0-18 15-32 33-32h56c12 0 23 7 29 17l102 184 102-184c6-10 17-17 29-17h56c18 0 33 14 33 32v348c0 18-15 32-33 32h-44c-18 0-32-14-32-32V486l-76 135c-6 10-17 17-29 17h-12c-12 0-23-7-29-17l-76-135v208c0 18-14 32-32 32h-44c-18 0-33-14-33-32z" fill="#00E676"/>
+</svg>

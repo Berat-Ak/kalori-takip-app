@@ -1,0 +1,20 @@
+{
+  "appId": "com.berat.makrotakip",
+  "appName": "Makro Takip",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#121212",
+      "overlaysWebView": false
+    },
+    "LocalNotifications": {
+      "iconColor": "#00E676"
+    }
+  }
+}
