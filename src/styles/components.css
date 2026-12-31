@@ -515,9 +515,9 @@
   max-width: 600px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 6px 10px 8px;
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 8px 8px;
+  gap: 4px;
 }
 
 .nav-item {
@@ -1265,6 +1265,74 @@
   background: var(--accent-soft);
   border-color: var(--accent-border);
   color: var(--accent);
+}
+
+/* AI Assistant Chat Bubbles */
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.chat-bubble {
+  max-width: 88%;
+  padding: 10px 13px;
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.chat-bubble.user {
+  align-self: flex-end;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  border-bottom-right-radius: 4px;
+}
+.chat-bubble.bot {
+  align-self: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-bottom-left-radius: 4px;
+}
+.chat-meta {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 5px;
+}
+
+/* Tappable gram chip for clean inline editing in Photo & Smart drafts */
+.gram-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-3);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.gram-chip-btn.active {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.gram-stepper {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  gap: 6px;
+  margin-top: 7px;
+  align-items: center;
+}
+.gram-stepper input {
+  padding: 6px 8px;
+  font-size: 13px;
+  text-align: center;
+  font-weight: 800;
 }
 
 /* Toggle Switch */

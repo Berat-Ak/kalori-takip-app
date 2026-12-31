@@ -11,9 +11,20 @@ function renderPeriodSwitch(attr, active) {
   `;
 }
 
+const _reportRowsMemo = new Map();
+
+function getCachedReportRows(state, daysCount) {
+  const key = `${state.updatedAt || 0}:${daysCount}:${state.goals.minKcal}:${state.goals.maxKcal}`;
+  if (_reportRowsMemo.has(key)) return _reportRowsMemo.get(key);
+  if (_reportRowsMemo.size > 16) _reportRowsMemo.clear();
+  const rows = MacroEngine.collectReportDays(state, daysCount);
+  _reportRowsMemo.set(key, rows);
+  return rows;
+}
+
 export function renderReportsView(app) {
   const goals = app.state.goals;
-  const weekRows = MacroEngine.collectReportDays(app.state, 7);
+  const weekRows = getCachedReportRows(app.state, 7);
   const weekHits = weekRows.filter(r => MacroEngine.classifyKcalBand(r.total.kcal, r.budget) !== 'danger').length;
   const weekProAvg = weekRows.length ? Math.round(weekRows.reduce((s, r) => s + r.total.protein, 0) / weekRows.length) : 0;
   const weekBurnedAvg = weekRows.length ? Math.round(weekRows.reduce((s, r) => s + r.burned, 0) / weekRows.length) : 0;
@@ -21,7 +32,7 @@ export function renderReportsView(app) {
   const adaptive = app.state.uiPrefs?.showAdaptiveTdee !== false ? MacroEngine.estimateAdaptiveTDEE(app.state) : null;
 
   // Natural un-capped calorie trend + smart round-number reference lines (only when actually near that level!)
-  const trendRows = MacroEngine.collectReportDays(app.state, app.state.calTrendDays);
+  const trendRows = getCachedReportRows(app.state, app.state.calTrendDays);
   let trendHtml = `
     <div class="notice small" style="text-align:center;">
       <div>Seçili dönemde tamamlanmış kalori kaydı yok.</div>
@@ -67,7 +78,7 @@ export function renderReportsView(app) {
   }
 
   // Donut
-  const donutRows = MacroEngine.collectReportDays(app.state, app.state.donutDays);
+  const donutRows = getCachedReportRows(app.state, app.state.donutDays);
   const sumM = donutRows.reduce((a, r) => {
     a.p += r.total.protein; a.c += r.total.carb; a.f += r.total.fat; return a;
   }, { p: 0, c: 0, f: 0 });
@@ -83,7 +94,7 @@ export function renderReportsView(app) {
     : 'var(--surface-3)';
 
   // Averages
-  const avgRows = MacroEngine.collectReportDays(app.state, app.state.avgDays);
+  const avgRows = getCachedReportRows(app.state, app.state.avgDays);
   const n = avgRows.length;
   const avgK = n ? avgRows.reduce((s, r) => s + r.total.kcal, 0) / n : 0;
   const avgP = n ? avgRows.reduce((s, r) => s + r.total.protein, 0) / n : 0;

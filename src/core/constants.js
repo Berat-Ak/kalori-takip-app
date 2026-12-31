@@ -14,7 +14,7 @@ export const LEGACY_IDB_NAME = 'MakroTakipDB_v7';
 export const IDB_STORE_STATE = 'state_store';
 export const IDB_STORE_MEDIA = 'media_queue';
 
-export const DEFAULT_PRIMARY_MODEL = 'gemini-3.5-flash';
+export const DEFAULT_PRIMARY_MODEL = 'gemini-3.6-flash';
 export const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 
 export const PORTION_MAP = {
@@ -90,11 +90,28 @@ export const LOCAL_TR_FOODS = [
   { keys: ['süzme yoğurt', 'yoğurt'], name: 'Yoğurt', unit: 'kase', baseGrams: 150, kcal: 108, protein: 6.8, carb: 7.2, fat: 5.6, fiber: 0, sugar: 6.2, sodium: 78 },
   { keys: ['yulaf'], name: 'Yulaf Ezmesi', unit: 'kaşık', baseGrams: 10, kcal: 37, protein: 1.3, carb: 6.1, fat: 0.7, fiber: 1.0, sugar: 0.1, sodium: 1 },
   { keys: ['tavuk göğsü', 'tavuk', 'ızgara tavuk'], name: 'Izgara Tavuk Göğsü', unit: 'porsiyon', baseGrams: 150, kcal: 248, protein: 46.5, carb: 0, fat: 5.4, fiber: 0, sugar: 0, sodium: 110 },
+  { keys: ['çiğ tavuk', 'tavuk göğüs çiğ'], name: 'Tavuk Göğsü (Çiğ)', unit: 'porsiyon', baseGrams: 150, kcal: 165, protein: 34.5, carb: 0, fat: 2.8, fiber: 0, sugar: 0, sodium: 85 },
   { keys: ['pilav', 'pirinç pilavı'], name: 'Pirinç Pilavı', unit: 'porsiyon', baseGrams: 150, kcal: 225, protein: 4.2, carb: 41.0, fat: 4.8, fiber: 0.9, sugar: 0.2, sodium: 290 },
   { keys: ['bulgur pilavı', 'bulgur'], name: 'Bulgur Pilavı', unit: 'porsiyon', baseGrams: 150, kcal: 178, protein: 5.4, carb: 35.1, fat: 1.8, fiber: 3.4, sugar: 0.8, sodium: 260 },
   { keys: ['makarna'], name: 'Haşlanmış Makarna', unit: 'porsiyon', baseGrams: 160, kcal: 224, protein: 8.2, carb: 43.0, fat: 1.6, fiber: 2.6, sugar: 1.2, sodium: 190 },
   { keys: ['mercimek çorbası', 'mercimek', 'çorba'], name: 'Mercimek Çorbası', unit: 'kase', baseGrams: 220, kcal: 148, protein: 8.4, carb: 20.5, fat: 3.6, fiber: 3.8, sugar: 1.8, sodium: 540 },
+  { keys: ['iskender'], name: 'İskender Kebap', unit: 'porsiyon', baseGrams: 350, kcal: 785, protein: 38.0, carb: 58.0, fat: 44.0, fiber: 3.5, sugar: 4.5, sodium: 1680 },
   { keys: ['köfte'], name: 'Izgara Köfte', unit: 'adet', baseGrams: 35, kcal: 78, protein: 6.2, carb: 1.8, fat: 5.1, fiber: 0.2, sugar: 0.2, sodium: 165 },
+  { keys: ['ton balığı'], name: 'Ton Balığı (Süzülmüş)', unit: 'konserve', baseGrams: 112, kcal: 130, protein: 28.0, carb: 0, fat: 1.8, fiber: 0, sugar: 0, sodium: 390 },
+  { keys: ['somon'], name: 'Izgara Somon', unit: 'porsiyon', baseGrams: 150, kcal: 309, protein: 33.2, carb: 0, fat: 19.5, fiber: 0, sugar: 0, sodium: 90 },
+  { keys: ['kuru fasulye', 'fasulye'], name: 'Etli Kuru Fasulye', unit: 'porsiyon', baseGrams: 220, kcal: 268, protein: 16.5, carb: 32.0, fat: 7.8, fiber: 8.4, sugar: 3.2, sodium: 520 },
+  { keys: ['nohut'], name: 'Nohut Yemeği', unit: 'porsiyon', baseGrams: 220, kcal: 285, protein: 12.8, carb: 38.5, fat: 8.2, fiber: 7.6, sugar: 4.0, sodium: 490 },
+  { keys: ['kısır'], name: 'Kısır', unit: 'porsiyon', baseGrams: 150, kcal: 245, protein: 5.2, carb: 36.0, fat: 8.8, fiber: 4.5, sugar: 2.5, sodium: 380 },
+  { keys: ['menemen'], name: 'Menemen', unit: 'porsiyon', baseGrams: 220, kcal: 265, protein: 13.5, carb: 10.2, fat: 18.8, fiber: 2.4, sugar: 5.2, sodium: 540 },
+  { keys: ['börek', 'su böreği'], name: 'Peynirli Börek', unit: 'dilim', baseGrams: 110, kcal: 315, protein: 10.2, carb: 30.5, fat: 16.8, fiber: 1.4, sugar: 1.2, sodium: 480 },
+  { keys: ['simit'], name: 'Simit', unit: 'adet', baseGrams: 100, kcal: 312, protein: 10.4, carb: 56.2, fat: 4.8, fiber: 3.1, sugar: 2.0, sodium: 510 },
+  { keys: ['çay'], name: 'Şekersiz Çay', unit: 'bardak', baseGrams: 100, kcal: 1, protein: 0, carb: 0.2, fat: 0, fiber: 0, sugar: 0, sodium: 3 },
+  { keys: ['cacık'], name: 'Cacık', unit: 'kase', baseGrams: 150, kcal: 82, protein: 4.5, carb: 6.5, fat: 4.2, fiber: 0.6, sugar: 5.0, sodium: 240 },
+  { keys: ['humus'], name: 'Humus', unit: 'kaşık', baseGrams: 25, kcal: 44, protein: 2.0, carb: 3.6, fat: 2.4, fiber: 1.4, sugar: 0.2, sodium: 110 },
+  { keys: ['fıstık ezmesi'], name: 'Fıstık Ezmesi', unit: 'kaşık', baseGrams: 16, kcal: 94, protein: 4.0, carb: 3.2, fat: 8.0, fiber: 1.0, sugar: 1.5, sodium: 45 },
+  { keys: ['bal'], name: 'Bal', unit: 'kaşık', baseGrams: 10, kcal: 30, protein: 0, carb: 8.2, fat: 0, fiber: 0, sugar: 8.2, sodium: 0 },
+  { keys: ['maden suyu', 'soda'], name: 'Sade Maden Suyu', unit: 'şişe', baseGrams: 200, kcal: 0, protein: 0, carb: 0, fat: 0, fiber: 0, sugar: 0, sodium: 40 },
+  { keys: ['kola', 'coca cola'], name: 'Kola (Şekerli)', unit: 'kutu', baseGrams: 330, kcal: 139, protein: 0, carb: 35.0, fat: 0, fiber: 0, sugar: 35.0, sodium: 33 },
   { keys: ['patates kızartması', 'patates'], name: 'Patates Kızartması', unit: 'porsiyon', baseGrams: 120, kcal: 336, protein: 4.0, carb: 42.5, fat: 16.4, fiber: 3.1, sugar: 0.4, sodium: 290 },
   { keys: ['elma'], name: 'Elma', unit: 'adet', baseGrams: 150, kcal: 78, protein: 0.4, carb: 20.7, fat: 0.3, fiber: 3.6, sugar: 15.6, sodium: 2 },
   { keys: ['muz'], name: 'Muz', unit: 'adet', baseGrams: 120, kcal: 107, protein: 1.3, carb: 27.4, fat: 0.4, fiber: 3.1, sugar: 14.6, sodium: 1 },

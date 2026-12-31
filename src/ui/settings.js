@@ -682,35 +682,55 @@ function openNotificationsSheet(app) {
 
 function openApiSheet(app) {
   const id = 'modal_api';
+  const st = GeminiEngine.getUsageStats();
   ModalManager.open({
     id,
     html: `
       <div class="sheet-handle"></div>
       <div class="section-title mb-4">Gemini API & Model Ayarları</div>
-      <div class="xs muted mb-8">Önce Google Arama destekli deneme yapılır, hata olursa düz JSON moduna düşülür.</div>
+      <div class="xs muted mb-8">Fotoğrafta <strong>Birincil</strong> (${TimeUtil.escapeHtml(app.state.models.primary)}), Akıllı Yemek ve Asistan'da kota tasarrufu için <strong>Yedek / Hızlı</strong> (${TimeUtil.escapeHtml(app.state.models.fallback)}) önce denenir.</div>
+
+      <div class="grid-3 mb-8" style="text-align:center;">
+        <div class="ws-box" style="padding:8px 4px;"><div class="ws-val" style="font-size:15px;">${st.calls}</div><div class="ws-lbl">Bugün Çağrı</div></div>
+        <div class="ws-box" style="padding:8px 4px;"><div class="ws-val" style="font-size:15px;color:var(--accent);">${st.cacheHits}</div><div class="ws-lbl">⚡ Önbellek</div></div>
+        <div class="ws-box" style="padding:8px 4px;"><div class="ws-val" style="font-size:15px;color:${st.err429 || st.err404 ? 'var(--orange)' : 'var(--muted)'};">${st.err429}/${st.err404}</div><div class="ws-lbl">429 / 404</div></div>
+      </div>
+
       <label class="field-label">Gemini API Key</label>
       <input id="apiKeyIn" type="password" value="${TimeUtil.escapeHtml(app.state.apiKey || '')}" placeholder="AIza..." />
       <div class="grid-2">
-        <div><label class="field-label">Birincil Model</label><input id="apiPrimaryIn" type="text" value="${TimeUtil.escapeHtml(app.state.models.primary)}" /></div>
-        <div><label class="field-label">Yedek Model</label><input id="apiFallbackIn" type="text" value="${TimeUtil.escapeHtml(app.state.models.fallback)}" /></div>
+        <div><label class="field-label">Birincil (Fotoğraf)</label><input id="apiPrimaryIn" type="text" value="${TimeUtil.escapeHtml(app.state.models.primary)}" /></div>
+        <div><label class="field-label">Hızlı / Yedek (Metin)</label><input id="apiFallbackIn" type="text" value="${TimeUtil.escapeHtml(app.state.models.fallback)}" /></div>
       </div>
       <div class="grid-2 mt-12">
         <button type="button" class="btn" id="apiTestBtn">🔌 Bağlantıyı Test Et</button>
         <button type="button" class="btn btn-accent" id="apiSaveBtn">✓ Kaydet</button>
       </div>
+      <div class="grid-2 mt-8">
+        <button type="button" class="btn btn-xs" id="apiClearCacheBtn">🗑 Önbelleği Temizle</button>
+        <button type="button" class="btn btn-xs" id="apiClearCooldownBtn">↻ Kota Beklemeyi Sıfırla</button>
+      </div>
       <div id="apiTestStatus" class="mt-8"></div>
     `
   });
+  document.getElementById('apiClearCacheBtn').onclick = () => {
+    GeminiEngine.clearCache();
+    Toast.show('Akıllı yemek önbelleği temizlendi');
+  };
+  document.getElementById('apiClearCooldownBtn').onclick = () => {
+    GeminiEngine.clearCooldowns();
+    Toast.show('Model bekleme süreleri sıfırlandı');
+  };
   document.getElementById('apiTestBtn').onclick = async () => {
     const key = document.getElementById('apiKeyIn').value.trim();
-    const model = document.getElementById('apiPrimaryIn').value.trim() || 'gemini-3.5-flash';
-    const st = document.getElementById('apiTestStatus');
-    st.innerHTML = `<div class="notice xs">Test ediliyor...</div>`;
+    const model = document.getElementById('apiFallbackIn').value.trim() || 'gemini-3.5-flash-lite';
+    const stEl = document.getElementById('apiTestStatus');
+    stEl.innerHTML = `<div class="notice xs">Test ediliyor (${TimeUtil.escapeHtml(model)})...</div>`;
     try {
       const res = await GeminiEngine.testConnection(key, model);
-      st.innerHTML = `<div class="notice ok xs">✓ Bağlantı başarılı! <strong>${TimeUtil.escapeHtml(res.model)}</strong> (${res.ms} ms)</div>`;
+      stEl.innerHTML = `<div class="notice ok xs">✓ Bağlantı başarılı! <strong>${TimeUtil.escapeHtml(res.model)}</strong> (${res.ms} ms)</div>`;
     } catch (err) {
-      st.innerHTML = `<div class="notice err xs">${TimeUtil.escapeHtml(err.message)}</div>`;
+      stEl.innerHTML = `<div class="notice err xs">${TimeUtil.escapeHtml(err.message)}</div>`;
     }
   };
   document.getElementById('apiSaveBtn').onclick = () => {
@@ -719,6 +739,7 @@ function openApiSheet(app) {
       primary: document.getElementById('apiPrimaryIn').value,
       fallback: document.getElementById('apiFallbackIn').value
     });
+    GeminiEngine.clearCooldowns();
     app.save();
     ModalManager.close(id);
     Toast.show('API ayarları kaydedildi');
@@ -754,7 +775,8 @@ function openBackupSheet(app) {
     const inc = document.getElementById('bkIncludeKey').checked;
     const json = StorageEngine.buildBackupPayload(app.state, inc);
     try {
-      const mode = await NativeBridge.exportJsonFile(`makro_yedek_${TimeUtil.getEffectiveDateKey(0)}.json`, json);
+      const stamp = `${TimeUtil.getEffectiveDateKey(0)}_${TimeUtil.getIstanbulShortClock().replace(':', '')}`;
+      const mode = await NativeBridge.exportJsonFile(`makro_yedek_${stamp}.json`, json);
       app.state.lastBackupAt = Date.now();
       app.save();
       app.render();

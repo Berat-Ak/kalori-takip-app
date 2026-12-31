@@ -137,8 +137,10 @@ export const StorageEngine = {
   sanitizeModels(modelsObj) {
     let primary = String(modelsObj?.primary || DEFAULT_PRIMARY_MODEL).trim() || DEFAULT_PRIMARY_MODEL;
     let fallback = String(modelsObj?.fallback || DEFAULT_FALLBACK_MODEL).trim() || DEFAULT_FALLBACK_MODEL;
-    if (primary === 'gemini-2.5-flash') primary = DEFAULT_PRIMARY_MODEL;
+    // Migrate non-existent/legacy defaults to the verified active models shown in AI Studio
+    if (primary === 'gemini-2.5-flash' || primary === 'gemini-3.5-flash') primary = DEFAULT_PRIMARY_MODEL;
     if (fallback === 'gemini-2.5-flash-lite') fallback = DEFAULT_FALLBACK_MODEL;
+    if (fallback === primary) fallback = primary === DEFAULT_FALLBACK_MODEL ? DEFAULT_PRIMARY_MODEL : DEFAULT_FALLBACK_MODEL;
     return { primary, fallback };
   },
 

@@ -26,8 +26,11 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
   let smartItems = [];
   let smartNote = '';
   let smartInputVal = '';
+  let smartUseWeb = false;
+  let photoUseWeb = false;
   let searchQuery = '';
   let quickMult = 1;
+  let openGramEditorKey = null; // Tappable gram chip inline editor key (clean, zero clutter!)
   let isBusy = false;
 
   const { activeKey } = app.ensureActiveDay();
@@ -302,7 +305,12 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
         <label class="field-label">Not / İstisna / Gramaj (Örn: ekmeği yemedim, sadece köfte, 200g)</label>
         <input id="afHintIn" type="text" placeholder="Örn: patatesi yemedim, yarısını yedim..." />
 
-        <div class="grid-2 mt-12">
+        <div class="switch-row" style="padding:8px 0 0;">
+          <span class="xs muted fw-700">🌐 Web'de doğrula (daha fazla kota harcar — varsayılan kapalı)</span>
+          <label class="switch"><input type="checkbox" id="afPhotoWebChk" ${photoUseWeb ? 'checked' : ''} /><span class="switch-slider"></span></label>
+        </div>
+
+        <div class="grid-2 mt-8">
           <button type="button" class="btn btn-accent" id="afAnalyzeBtn" ${isBusy ? 'disabled' : ''}>${isBusy ? '⏳ Analiz...' : '🔍 Analiz Et'}</button>
           <button type="button" class="btn" id="afQueueBtn">⏳ Kuyruğa Al</button>
         </div>
@@ -315,17 +323,28 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
           ${photoDraft.map(d => {
             const mult = PORTION_MAP[d.portionKey]?.mult ?? 1;
             const excluded = mult <= 0;
+            const curGrams = d.baseGrams ? TimeUtil.round1(d.baseGrams * mult) : 0;
+            const edKey = `p:${d.tempId}`;
+            const isEditingG = openGramEditorKey === edKey && !excluded;
             return `
               <div class="card card-tight" style="margin:0;${excluded ? 'opacity:0.55;border-style:dashed;' : ''}">
                 <div class="draft-card-head">
                   <div class="draft-card-title">${TimeUtil.escapeHtml(d.name)}</div>
                   <div class="draft-card-meta-row">
-                    <div class="xs muted">
-                      ${d.baseGrams ? `${TimeUtil.fmt(d.baseGrams * mult)}g · ` : ''}<strong style="color:var(--accent);">~${TimeUtil.fmt(d.fullKcal * mult)} kcal</strong> · ${TimeUtil.fmt(d.fullProtein * mult)}g P
+                    <div class="xs muted row" style="gap:5px;flex-wrap:wrap;">
+                      ${!excluded && d.baseGrams ? `<button type="button" class="gram-chip-btn ${isEditingG ? 'active' : ''}" data-gchip="${edKey}">${TimeUtil.fmt(curGrams)}g ✎</button>` : ''}
+                      <strong style="color:var(--accent);">~${TimeUtil.fmt(d.fullKcal * mult)} kcal</strong> · ${TimeUtil.fmt(d.fullProtein * mult)}g P
                     </div>
                     <span class="badge advice-badge-wrap ${excluded ? 'danger' : (d.actionCode === 'half' ? 'amber' : 'green')}">${TimeUtil.escapeHtml(excluded ? 'Yemedim' : d.advice)}</span>
                   </div>
                 </div>
+                ${isEditingG ? `
+                  <div class="gram-stepper">
+                    <button type="button" class="btn btn-xs" data-pstep="-25" data-pid="${d.tempId}">−25</button>
+                    <input type="number" step="5" min="5" value="${curGrams}" data-pgram-in="${d.tempId}" />
+                    <button type="button" class="btn btn-xs" data-pstep="25" data-pid="${d.tempId}">+25</button>
+                  </div>
+                ` : ''}
                 <div class="portion-grid">
                   ${Object.entries(PORTION_MAP).map(([pk, obj]) => `
                     <button type="button" class="portion-btn ${d.portionKey === pk ? 'selected' : ''}" data-draft-id="${d.tempId}" data-draft-pk="${pk}">${obj.label}</button>
@@ -343,7 +362,7 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
         e.target.value = '';
         if (!f) return;
         try {
-          photoBase64 = await GeminiEngine.compressImageFile(f, 1024, 0.78);
+          photoBase64 = await GeminiEngine.compressImageFile(f, 768, 0.7);
           photoDraft = []; photoExtText = ''; photoAdvText = '';
           renderPane();
         } catch (err) {
@@ -381,12 +400,13 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
           return;
         }
         const hint = document.getElementById('afHintIn').value.trim();
+        photoUseWeb = Boolean(document.getElementById('afPhotoWebChk')?.checked);
         isBusy = true;
         document.getElementById('afAnalyzeBtn').disabled = true;
         document.getElementById('afPhotoStatus').innerHTML = `<div class="shimmer"></div>`;
         try {
           const ctx = app.getMealContext(activeKey, mealNum);
-          const res = await GeminiEngine.analyzeImage(apiKey, app.state.models, photoBase64, hint, ctx);
+          const res = await GeminiEngine.analyzeImage(apiKey, app.state.models, photoBase64, hint, ctx, { useSearch: photoUseWeb });
           const raw = (res.items || []).map((it, i) => {
             const def = PORTION_MAP[it.defaultPortion] ? it.defaultPortion : 'tam';
             return {
@@ -406,10 +426,18 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
             };
           });
           photoDraft = GeminiEngine.applyLocalNoteOverrides(raw, hint);
-          photoExtText = `${res.extractionSummary || 'Görsel ayrıştırıldı.'}${res._grounded ? ' (Web doğrulamalı)' : ''}`;
+          photoExtText = `${res.extractionSummary || 'Görsel ayrıştırıldı.'} (${res._model}${res._grounded ? ' • Web' : ''})`;
           photoAdvText = res.adviceSummary || '';
         } catch (err) {
-          document.getElementById('afPhotoStatus').innerHTML = `<div class="notice err xs mt-8">${TimeUtil.escapeHtml(err.message)}</div>`;
+          document.getElementById('afPhotoStatus').innerHTML = `
+            <div class="notice err xs mt-8">
+              <div>${TimeUtil.escapeHtml(err.message)}</div>
+              <button type="button" class="btn btn-xs mt-8" id="afErrQueueBtn">⏳ Fotoğrafı Kuyruğa Al (Sonra İşle)</button>
+            </div>
+          `;
+          document.getElementById('afErrQueueBtn')?.addEventListener('click', () => {
+            document.getElementById('afQueueBtn')?.click();
+          });
           isBusy = false;
           document.getElementById('afAnalyzeBtn').disabled = false;
           return;
@@ -417,6 +445,47 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
         isBusy = false;
         renderPane();
       };
+
+      const scaleDraftItemGrams = (item, newGrams) => {
+        const mult = PORTION_MAP[item.portionKey]?.mult ?? 1;
+        const oldFullGrams = Number(item.baseGrams || 100);
+        const safeNew = Math.max(5, TimeUtil.round1(newGrams));
+        const targetFullGrams = mult > 0 ? safeNew / mult : safeNew;
+        const ratio = targetFullGrams / Math.max(1, oldFullGrams);
+        item.baseGrams = TimeUtil.round1(targetFullGrams);
+        item.fullKcal = TimeUtil.round1(item.fullKcal * ratio);
+        item.fullProtein = TimeUtil.round1(item.fullProtein * ratio);
+        item.fullCarb = TimeUtil.round1(item.fullCarb * ratio);
+        item.fullFat = TimeUtil.round1(item.fullFat * ratio);
+        item.fullFiber = TimeUtil.round1(item.fullFiber * ratio);
+        item.fullSugar = TimeUtil.round1((item.fullSugar || 0) * ratio);
+        item.fullSodium = TimeUtil.round1((item.fullSodium || 0) * ratio);
+      };
+
+      body.querySelectorAll('[data-gchip]').forEach(btn => {
+        btn.onclick = () => {
+          openGramEditorKey = openGramEditorKey === btn.dataset.gchip ? null : btn.dataset.gchip;
+          renderPane();
+        };
+      });
+      body.querySelectorAll('[data-pstep]').forEach(btn => {
+        btn.onclick = () => {
+          const item = photoDraft.find(x => x.tempId === btn.dataset.pid);
+          if (!item) return;
+          const mult = PORTION_MAP[item.portionKey]?.mult ?? 1;
+          scaleDraftItemGrams(item, item.baseGrams * mult + Number(btn.dataset.pstep));
+          renderPane();
+        };
+      });
+      body.querySelectorAll('[data-pgram-in]').forEach(inp => {
+        inp.onchange = () => {
+          const item = photoDraft.find(x => x.tempId === inp.dataset.pgramIn);
+          const v = parseFloat(inp.value);
+          if (!item || !Number.isFinite(v) || v <= 0) return;
+          scaleDraftItemGrams(item, v);
+          renderPane();
+        };
+      });
 
       body.querySelectorAll('[data-draft-id]').forEach(b => {
         b.onclick = () => {
@@ -469,7 +538,11 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
       body.innerHTML = `
         <label class="field-label" style="margin-top:0;">Ne yediğini tek tek ya da cümle olarak yaz</label>
         <textarea id="afSmartIn" rows="3" placeholder="Ne yediğini ve miktarını yaz...">${TimeUtil.escapeHtml(smartInputVal)}</textarea>
-        <button type="button" class="btn btn-accent btn-block mt-12" id="afSmartBtn" ${isBusy ? 'disabled' : ''}>${isBusy ? '⏳ Ayrıştırılıyor...' : '✨ Ayrıştır & Hesapla'}</button>
+        <div class="switch-row" style="padding:8px 0 4px;">
+          <span class="xs muted fw-700">🌐 Marka/restoran için web'de ara (ek kota harcar)</span>
+          <label class="switch"><input type="checkbox" id="afSmartWebChk" ${smartUseWeb ? 'checked' : ''} /><span class="switch-slider"></span></label>
+        </div>
+        <button type="button" class="btn btn-accent btn-block mt-4" id="afSmartBtn" ${isBusy ? 'disabled' : ''}>${isBusy ? '⏳ Ayrıştırılıyor...' : '✨ Ayrıştır & Hesapla'}</button>
 
         <div id="afSmartStatus" class="mt-8">
           ${smartNote ? `<div class="notice ok xs">${TimeUtil.escapeHtml(smartNote)}</div>` : ''}
@@ -484,19 +557,29 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
             ${smartItems.map((it, idx) => {
               const m = PORTION_MAP[it.portionKey]?.mult ?? 1;
               const excl = m <= 0;
+              const curGrams = it.baseGrams ? TimeUtil.round1(it.baseGrams * m) : 0;
+              const edKey = `s:${idx}`;
+              const isEditingG = openGramEditorKey === edKey && !excl;
               return `
                 <div class="card card-tight" style="margin:0;${excl ? 'opacity:0.55;border-style:dashed;' : ''}">
                   <div class="draft-card-head">
                     <div class="draft-card-title">${TimeUtil.escapeHtml(it.name)}</div>
                     <div class="draft-card-meta-row">
-                      <div class="xs muted">
-                        ${it.baseGrams ? `${TimeUtil.fmt(it.baseGrams * m)}g · ` : ''}
+                      <div class="xs muted row" style="gap:5px;flex-wrap:wrap;">
+                        ${!excl && it.baseGrams ? `<button type="button" class="gram-chip-btn ${isEditingG ? 'active' : ''}" data-sgchip="${edKey}">${TimeUtil.fmt(curGrams)}g ✎</button>` : ''}
                         <strong style="color:var(--accent);">~${TimeUtil.fmt(it.fullKcal * m)} kcal</strong> ·
                         ${TimeUtil.fmt(it.fullProtein * m)}g P · ${TimeUtil.fmt(it.fullCarb * m)}g KH · ${TimeUtil.fmt(it.fullFat * m)}g Y
                       </div>
                       <button type="button" class="icon-circle subtle" data-sm-save="${idx}" title="Kayıtlılara Ekle" style="width:28px;height:28px;font-size:12px;">☆</button>
                     </div>
                   </div>
+                  ${isEditingG ? `
+                    <div class="gram-stepper">
+                      <button type="button" class="btn btn-xs" data-sstep="-25" data-sidx="${idx}">−25</button>
+                      <input type="number" step="5" min="5" value="${curGrams}" data-sgram-in="${idx}" />
+                      <button type="button" class="btn btn-xs" data-sstep="25" data-sidx="${idx}">+25</button>
+                    </div>
+                  ` : ''}
                   <div class="portion-grid">
                     ${Object.entries(PORTION_MAP).map(([pk, obj]) => `
                       <button type="button" class="portion-btn ${it.portionKey === pk ? 'selected' : ''}" data-sm-idx="${idx}" data-sm-pk="${pk}">${obj.label}</button>
@@ -537,6 +620,7 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
       document.getElementById('afSmartBtn').onclick = async () => {
         if (isBusy) return;
         const cmd = document.getElementById('afSmartIn').value.trim();
+        smartUseWeb = Boolean(document.getElementById('afSmartWebChk')?.checked);
         smartInputVal = cmd;
         if (!cmd) return Toast.show('Önce yediğini yaz');
         const apiKey = (app.state.apiKey || '').trim();
@@ -545,7 +629,7 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
         if (!apiKey) {
           smartItems = GeminiEngine.parseLocalSmartItems(cmd);
           smartCandidates = [];
-          smartNote = 'Yerel Türkçe besin sözlüğünden ayrıştırıldı (API anahtarıyla web doğrulamalı çalışır).';
+          smartNote = 'Yerel Türkçe besin sözlüğünden ayrıştırıldı (API anahtarı yok).';
           renderPane();
           return;
         }
@@ -555,7 +639,7 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
         st.innerHTML = `<div class="shimmer"></div>`;
         try {
           const ctx = app.getMealContext(activeKey, mealNum);
-          const res = await GeminiEngine.parseSmartMeal(apiKey, app.state.models, cmd, ctx);
+          const res = await GeminiEngine.parseSmartMeal(apiKey, app.state.models, cmd, ctx, { useSearch: smartUseWeb });
           smartItems = (res.items || []).map(it => ({
             name: TimeUtil.toTitleCaseTR(it.name || cmd),
             baseGrams: TimeUtil.round1(it.baseGrams || it.grams || 100),
@@ -582,7 +666,8 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
             sodium: TimeUtil.round1(c.fullSodium ?? 0)
           }));
           if (!smartItems.length) smartItems = GeminiEngine.parseLocalSmartItems(cmd);
-          smartNote = `${res._grounded ? '🌐 Web doğrulamalı · ' : ''}${res.note || 'Porsiyonları ayarlayıp ekleyebilirsin.'}`;
+          const badge = res._cached ? '⚡ Önbellekten (0 API)' : `${res._model}${res._grounded ? ' • Web' : ''}`;
+          smartNote = `${badge} · ${res.note || 'Porsiyonları ayarlayıp ekleyebilirsin.'}`;
         } catch (err) {
           smartItems = GeminiEngine.parseLocalSmartItems(cmd);
           smartCandidates = [];
@@ -591,6 +676,47 @@ export function openAddFoodModal(app, mealNum, initialTab = 'saved') {
         isBusy = false;
         renderPane();
       };
+
+      const scaleSmartItemGrams = (it, newGrams) => {
+        const mult = PORTION_MAP[it.portionKey]?.mult ?? 1;
+        const oldFullGrams = Number(it.baseGrams || 100);
+        const safeNew = Math.max(5, TimeUtil.round1(newGrams));
+        const targetFullGrams = mult > 0 ? safeNew / mult : safeNew;
+        const ratio = targetFullGrams / Math.max(1, oldFullGrams);
+        it.baseGrams = TimeUtil.round1(targetFullGrams);
+        it.fullKcal = TimeUtil.round1(it.fullKcal * ratio);
+        it.fullProtein = TimeUtil.round1(it.fullProtein * ratio);
+        it.fullCarb = TimeUtil.round1(it.fullCarb * ratio);
+        it.fullFat = TimeUtil.round1(it.fullFat * ratio);
+        it.fullFiber = TimeUtil.round1(it.fullFiber * ratio);
+        it.fullSugar = TimeUtil.round1((it.fullSugar || 0) * ratio);
+        it.fullSodium = TimeUtil.round1((it.fullSodium || 0) * ratio);
+      };
+
+      body.querySelectorAll('[data-sgchip]').forEach(btn => {
+        btn.onclick = () => {
+          openGramEditorKey = openGramEditorKey === btn.dataset.sgchip ? null : btn.dataset.sgchip;
+          renderPane();
+        };
+      });
+      body.querySelectorAll('[data-sstep]').forEach(btn => {
+        btn.onclick = () => {
+          const it = smartItems[Number(btn.dataset.sidx)];
+          if (!it) return;
+          const mult = PORTION_MAP[it.portionKey]?.mult ?? 1;
+          scaleSmartItemGrams(it, it.baseGrams * mult + Number(btn.dataset.sstep));
+          renderPane();
+        };
+      });
+      body.querySelectorAll('[data-sgram-in]').forEach(inp => {
+        inp.onchange = () => {
+          const it = smartItems[Number(inp.dataset.sgramIn)];
+          const v = parseFloat(inp.value);
+          if (!it || !Number.isFinite(v) || v <= 0) return;
+          scaleSmartItemGrams(it, v);
+          renderPane();
+        };
+      });
 
       body.querySelectorAll('[data-sm-pk]').forEach(b => {
         b.onclick = () => {

@@ -5,6 +5,7 @@ import { NativeBridge } from './core/native.js';
 import { StorageEngine } from './core/storage.js';
 import { TimeUtil } from './core/time.js';
 import { openAddFoodModal } from './ui/addFood.js';
+import { bindAssistantEvents, renderAssistantView } from './ui/assistant.js';
 import { bindDailyEvents, renderDailyView } from './ui/daily.js';
 import { openEditFoodModal } from './ui/editFood.js';
 import { openExerciseModal } from './ui/exercise.js';
@@ -17,6 +18,7 @@ import { Toast } from './ui/toast.js';
 
 const NAV_ICONS = {
   daily: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>`,
+  assistant: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9.4l-4.7 1.8L12 15.8l-1.8-4.6L5.5 9.4l4.7-1.8L12 3z"/><path d="M19 16l.8 2 .8-2 2-.8-2-.8-.8-2-.8 2-2 .8 2 .8z"/></svg>`,
   reports: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><rect x="6" y="10" width="3" height="6" rx="1"/><rect x="11" y="6" width="3" height="10" rx="1"/><rect x="16" y="12" width="3" height="4" rx="1"/></svg>`,
   profile: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>`
 };
@@ -27,6 +29,9 @@ export const App = {
   profileSubTab: 'weight',
   offlineQueueCount: 0,
   isProcessingQueue: false,
+  collapsedMealSlots: new Set(),
+  assistantMessages: null,
+  assistantBusy: false,
 
   async init() {
     this.applyTheme();
@@ -595,6 +600,7 @@ export const App = {
 
     let pageHtml = '';
     if (this.activeTab === 'daily') pageHtml = renderDailyView(this);
+    else if (this.activeTab === 'assistant') pageHtml = renderAssistantView(this);
     else if (this.activeTab === 'reports') pageHtml = renderReportsView(this);
     else pageHtml = renderProfileView(this);
 
@@ -604,6 +610,7 @@ export const App = {
         <div class="bottom-nav-inner">
           ${[
             ['daily', 'Günlük'],
+            ['assistant', 'Asistan'],
             ['reports', 'Raporlar'],
             ['profile', 'Profil']
           ].map(([id, lbl]) => `
@@ -621,6 +628,7 @@ export const App = {
     });
 
     if (this.activeTab === 'daily') bindDailyEvents(this);
+    else if (this.activeTab === 'assistant') bindAssistantEvents(this);
     else if (this.activeTab === 'reports') bindReportsEvents(this);
     else bindProfileEvents(this);
   }

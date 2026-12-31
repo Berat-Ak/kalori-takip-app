@@ -108,6 +108,8 @@ export function renderDailyView(app) {
     );
     const barPct = mealTarget ? Math.min(100, (summary.kcal / Math.max(1, mealTarget)) * 100) : 0;
     const over = mealTarget ? summary.kcal > mealTarget * 1.1 : false;
+    const isCollapsible = items.length >= 3;
+    const isCollapsed = isCollapsible && app.collapsedMealSlots?.has(`${activeKey}:${slot}`);
 
     return `
       <section class="meal-card animate-in">
@@ -127,12 +129,15 @@ export function renderDailyView(app) {
                 <span class="macro-inline-c">${TimeUtil.fmt(summary.carb)}g KH</span> ·
                 <span class="macro-inline-f">${TimeUtil.fmt(summary.fat)}g Y</span>
               </span>
-              ${items.length ? `<button type="button" class="btn btn-xs btn-ghost" data-save-tpl="${slot}" style="padding:2px 6px;color:var(--muted);">💾 Şablon</button>` : ''}
+              <span class="row" style="gap:4px;">
+                ${isCollapsible ? `<button type="button" class="btn btn-xs btn-ghost" data-toggle-meal="${slot}" style="padding:2px 6px;color:var(--muted);">${items.length} kalem ${isCollapsed ? '▸' : '▾'}</button>` : ''}
+                ${items.length ? `<button type="button" class="btn btn-xs btn-ghost" data-save-tpl="${slot}" style="padding:2px 6px;color:var(--muted);">💾 Şablon</button>` : ''}
+              </span>
             </div>
           </div>
           <button type="button" class="icon-circle accent" data-add-meal="${slot}" aria-label="${mealDef.name} ekle">+</button>
         </div>
-        ${items.length ? `<div class="food-list">${items.map(it => renderFoodRow(it, slot)).join('')}</div>` : ''}
+        ${items.length && !isCollapsed ? `<div class="food-list">${items.map(it => renderFoodRow(it, slot)).join('')}</div>` : ''}
       </section>
     `;
   };
@@ -144,7 +149,8 @@ export function renderDailyView(app) {
           <span class="brand-dot"></span>
           <span>${TimeUtil.escapeHtml(activePlan.emoji)} ${TimeUtil.escapeHtml(activePlan.name)}</span>
         </button>
-        <div class="row" style="gap:6px;">
+        <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          ${weeklyBank && weeklyBank.loggedDays > 0 ? `<span class="badge ${weeklyBank.bankDelta >= 0 ? 'green' : 'orange'}" title="Haftalık esnek bütçe (${weeklyBank.loggedDays} kayıtlı gün)">🏦 ${weeklyBank.bankDelta >= 0 ? `+${weeklyBank.bankDelta}` : weeklyBank.bankDelta}</span>` : ''}
           ${streak > 0 ? `<span class="badge orange">🔥 ${streak}g</span>` : ''}
           <span class="badge" id="istanbulClockBadge">TR ${TimeUtil.getIstanbulShortClock()}</span>
         </div>
@@ -236,15 +242,6 @@ export function renderDailyView(app) {
 
       ${evalRes.text ? `<div class="status-strip ${evalRes.bannerClass || ''}"><span>${TimeUtil.escapeHtml(evalRes.text)}</span></div>` : ''}
 
-      ${weeklyBank && weeklyBank.loggedDays > 0 ? `
-        <div class="status-strip" style="padding:7px 12px;background:var(--surface);">
-          <span class="xs muted fw-700">🏦 Haftalık Bütçe (${weeklyBank.loggedDays} kayıtlı gün)</span>
-          <span class="xs fw-800" style="color:${weeklyBank.bankDelta >= 0 ? 'var(--accent)' : 'var(--orange)'};">
-            ${weeklyBank.bankDelta >= 0 ? `+${weeklyBank.bankDelta} kcal pay` : `${weeklyBank.bankDelta} kcal açık`}
-          </span>
-        </div>
-      ` : ''}
-
       <div class="chip-row">
         <button type="button" class="chip-btn" id="quickCalChip">⚡ Hızlı Kalori</button>
         <button type="button" class="chip-btn" id="addExerciseChip">🔥 Egzersiz</button>
@@ -334,6 +331,15 @@ export function bindDailyEvents(app) {
 
   document.querySelectorAll('[data-add-meal]').forEach(btn => {
     btn.addEventListener('click', () => app.openAddFoodModal(Number(btn.dataset.addMeal)));
+  });
+  document.querySelectorAll('[data-toggle-meal]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!app.collapsedMealSlots) app.collapsedMealSlots = new Set();
+      const key = `${app.state.activeDateKey}:${btn.dataset.toggleMeal}`;
+      if (app.collapsedMealSlots.has(key)) app.collapsedMealSlots.delete(key);
+      else app.collapsedMealSlots.add(key);
+      app.render();
+    });
   });
   document.querySelectorAll('[data-save-tpl]').forEach(btn => {
     btn.addEventListener('click', () => app.saveMealAsTemplate(Number(btn.dataset.saveTpl)));
